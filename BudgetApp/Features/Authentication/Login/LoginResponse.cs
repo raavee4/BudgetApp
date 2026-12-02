@@ -1,5 +1,5 @@
 ﻿namespace BudgetApp.Features.Authentication.Login;
 
-public record LoginResponse(string Token,
+public record LoginResponse(string AccessToken,
      string RefreshToken,
-     DateTime Expiration);
+     DateTime ExpiresAt);

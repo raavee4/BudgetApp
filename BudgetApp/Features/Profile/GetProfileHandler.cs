@@ -25,10 +25,11 @@ public class GetProfileHandler : IRequestHandler<GetProfileQuery, GetProfileResp
 
         if (profile is null)
         {
-            throw new AppValidationException(new Dictionary<string, string[]>
-            {
-                ["Profile"] = ["Profile not found."]
-            });
+            throw new AppException
+            (
+                "Profile not found.",
+                StatusCodes.Status404NotFound
+            );
         }
 
         return new GetProfileResponse(profile.MonthlyIncome, profile.Age, profile.BudgetFrequency, profile.ReportFrequency, profile.SavingPreference);

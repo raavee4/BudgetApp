@@ -41,13 +41,8 @@ public class ValidationBehavior<TRequest, TResponse>
 
         if (failures.Count != 0)
         {
-            var errors = failures
-                .GroupBy(x => x.PropertyName)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.Select(x => x.ErrorMessage).ToArray());
-
-            throw new AppValidationException(errors);
+            var message = string.Join("", failures.Select(x => x.ErrorMessage));
+            throw new AppException(message, StatusCodes.Status400BadRequest);
         }
 
         return await next();

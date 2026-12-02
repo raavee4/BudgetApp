@@ -25,10 +25,11 @@ public class UpdateProfileHandler : IRequestHandler<UpdateProfileCommand, Update
 
         if (profile is null)
         {
-            throw new AppValidationException(new Dictionary<string, string[]>
-            {
-                ["Profile"] = ["Profile not found."]
-            });
+            throw new AppException
+            (
+                "Profile not found.",
+                StatusCodes.Status404NotFound
+            );
         }
 
         profile.MonthlyIncome = request.MonthlyIncome;
