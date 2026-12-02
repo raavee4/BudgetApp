@@ -41,11 +41,8 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResponse
 
             if (!result.Succeeded)
             {
-                var errors = result.Errors
-                    .GroupBy(x => x.Code)
-                    .ToDictionary(g => g.Key, g => g.Select(x => x.Description).ToArray());
-
-                throw new AppValidationException(errors);
+                var message = string.Join("", result.Errors.Select(x => x.Description));
+                throw new AppException(message, StatusCodes.Status400BadRequest);
             }
 
             var profile = new UserProfile

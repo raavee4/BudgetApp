@@ -16,20 +16,24 @@ public class ExceptionHandlingMiddleware
         {
             await _next(context);
         }
-        catch (AppValidationException ex)
+        catch (AppException ex)
         {
-            context.Response.StatusCode = 400;
+            context.Response.StatusCode = ex.StatusCode;
             await context.Response.WriteAsJsonAsync(new
             {
-                error = ex.Errors
+                message = ex.Message
             });
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             context.Response.StatusCode = 500;
+            //await context.Response.WriteAsJsonAsync(new
+            //{
+            //    error = "An unexpected error occured."
+            //});
             await context.Response.WriteAsJsonAsync(new
             {
-                error = "An unexpected error occured."
+                message = ex.InnerException?.Message ?? ex.Message
             });
         }
     }

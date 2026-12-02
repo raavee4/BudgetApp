@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 using BudgetApp.Infrastructure.Configuration;
@@ -51,6 +52,6 @@ public class JwtService : IJwtService
 
     public string GenerateRefreshToken()
     {
-        return "";
+        return Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
     }
 }
