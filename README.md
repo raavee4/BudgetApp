@@ -53,5 +53,20 @@ Budget Alert Notifications
 
 ## Endpoints
 
-TBD..
+## Authentication
+
+| Endpoint | Description |
+|-----------|-------------|
+| POST /api/auth/register | Register a new user account |
+| POST /api/auth/login | Authenticate user and issue tokens |
+| POST /api/auth/refresh | Refresh access token using refresh token |
+| POST /api/auth/logout | Revoke session and clear refresh token |
+| GET /api/auth/session | Check for an active restorable session |
+
+## Profile
+
+| Endpoint | Description |
+|-----------|-------------|
+| GET /api/profile | Retrieve the authenticated user's profile |
+| PUT /api/profile | Update the authenticated user's profile |
 
