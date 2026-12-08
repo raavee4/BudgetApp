@@ -5,20 +5,62 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BudgetApp.Data;
 
+/// <summary>
+/// Entity Framework database context for the BudgetApp domain.
+/// </summary>
 public class AppDbContext : IdentityDbContext<ApplicationUser>
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AppDbContext"/> class.
+    /// </summary>
+    /// <param name="options">Database context options.</param>
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     { }
 
+    /// <summary>
+    /// Gets the user profile entities.
+    /// </summary>
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
+
+    /// <summary>
+    /// Gets the refresh token entities.
+    /// </summary>
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    /// <summary>
+    /// Gets the statement entities.
+    /// </summary>
     public DbSet<Statement> Statements => Set<Statement>();
+
+    /// <summary>
+    /// Gets the financial transaction entities.
+    /// </summary>
     public DbSet<FinancialTransaction> FinancialTransactions => Set<FinancialTransaction>();
+
+    /// <summary>
+    /// Gets the category entities.
+    /// </summary>
     public DbSet<Category> Categories => Set<Category>();
+
+    /// <summary>
+    /// Gets the recurring expense entities.
+    /// </summary>
     public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
+
+    /// <summary>
+    /// Gets the saving goal entities.
+    /// </summary>
     public DbSet<SavingGoal> SavingGoals => Set<SavingGoal>();
+
+    /// <summary>
+    /// Gets the budget alert entities.
+    /// </summary>
     public DbSet<BudgetAlerts> BudgetAlerts => Set<BudgetAlerts>();
 
+    /// <summary>
+    /// Configures entity relationships and constraints.
+    /// </summary>
+    /// <param name="builder">The model builder instance.</param>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -26,7 +68,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<UserProfile>(entity =>
         {
             entity.Property(x => x.UserId)
-            .IsRequired();
+                .IsRequired();
             entity.HasOne(up => up.User)
                 .WithOne()
                 .HasForeignKey<UserProfile>(up => up.UserId);
@@ -74,6 +116,5 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             .HasOne(ba => ba.ApplicationUser)
             .WithMany()
             .HasForeignKey(ba => ba.UserId);
-
     }
 }

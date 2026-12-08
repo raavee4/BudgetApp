@@ -2,8 +2,16 @@
 
 namespace BudgetApp.Features.Profile;
 
-public record UpdateProfileResponse
-(decimal? MonthlyIncome,
+/// <summary>
+/// Represents updated profile details.
+/// </summary>
+/// <param name="MonthlyIncome">User monthly income.</param>
+/// <param name="Age">User age.</param>
+/// <param name="BudgetFrequency">Selected budget frequency.</param>
+/// <param name="ReportFrequency">Selected report frequency.</param>
+/// <param name="SavingPreference">Selected saving preference.</param>
+public record UpdateProfileResponse(
+    decimal? MonthlyIncome,
     int? Age,
     BudgetFrequency BudgetFrequency,
     ReportFrequency ReportFrequency,

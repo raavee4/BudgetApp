@@ -2,8 +2,14 @@
 
 namespace BudgetApp.Features.Authentication.Register;
 
+/// <summary>
+/// Validates registration command input fields.
+/// </summary>
 public class RegisterValidator : AbstractValidator<RegisterCommand>
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RegisterValidator"/> class.
+    /// </summary>
     public RegisterValidator()
     {
         RuleFor(x => x.FirstName).NotEmpty().MaximumLength(100);
