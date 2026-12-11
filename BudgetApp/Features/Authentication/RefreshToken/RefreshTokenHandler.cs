@@ -10,17 +10,34 @@ using Microsoft.Extensions.Options;
 
 namespace BudgetApp.Features.Authentication.RefreshToken;
 
+/// <summary>
+/// Handles refresh token rotation and new access token issuance.
+/// </summary>
 public class RefreshTokenHandler : IRequestHandler<RefreshTokenCommand, RefreshTokenResponse>
 {
     private readonly AppDbContext _context;
     private readonly IJwtService _jwtService;
     private readonly JwtOptions _jwtOptions;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RefreshTokenHandler"/> class.
+    /// </summary>
+    /// <param name="context">Application database context.</param>
+    /// <param name="jwtService">JWT generation service.</param>
+    /// <param name="jwtOptions">JWT configuration options.</param>
     public RefreshTokenHandler(AppDbContext context, IJwtService jwtService, IOptions<JwtOptions> jwtOptions)
     {
         _context = context;
         _jwtService = jwtService;
         _jwtOptions = jwtOptions.Value;
     }
+
+    /// <summary>
+    /// Validates and rotates a refresh token.
+    /// </summary>
+    /// <param name="request">Refresh token request.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>New access and refresh token details.</returns>
     public async Task<RefreshTokenResponse> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
     {
         var refreshToken = await _context.RefreshTokens.Include(x => x.User).FirstOrDefaultAsync(x => x.Token == request.RefreshToken, cancellationToken);
@@ -53,5 +70,4 @@ public class RefreshTokenHandler : IRequestHandler<RefreshTokenCommand, RefreshT
             newRefreshToken.Token,
             DateTime.UtcNow.AddMinutes(_jwtOptions.AccessTokenMinutes));
     }
-
 }

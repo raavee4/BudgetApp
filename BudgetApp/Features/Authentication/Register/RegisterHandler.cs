@@ -9,11 +9,19 @@ using Microsoft.AspNetCore.Identity;
 
 namespace BudgetApp.Features.Authentication.Register;
 
+/// <summary>
+/// Handles user registration and initial profile creation.
+/// </summary>
 public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResponse>
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _context;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RegisterHandler"/> class.
+    /// </summary>
+    /// <param name="userManager">ASP.NET Core identity user manager.</param>
+    /// <param name="context">Application database context.</param>
     public RegisterHandler(
         UserManager<ApplicationUser> userManager,
         AppDbContext context)
@@ -22,6 +30,12 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResponse
         _context = context;
     }
 
+    /// <summary>
+    /// Creates a new user and default profile in a transaction.
+    /// </summary>
+    /// <param name="request">Registration request.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Registered user details.</returns>
     public async Task<RegisterResponse> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
         var user = new ApplicationUser
