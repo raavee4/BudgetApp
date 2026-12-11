@@ -59,10 +59,12 @@ Budget Alert Notifications
 |-----------|-------------|
 | POST /api/auth/register | Register a new user account |
 | POST /api/auth/login | Authenticate user and issue tokens |
+| POST /api/auth/login/mfa | Verify an MFA code and complete login |
 | POST /api/auth/refresh | Refresh access token using refresh token |
 | POST /api/auth/logout | Revoke session and clear refresh token |
 | GET /api/auth/session | Check for an active restorable session |
-
+| POST /api/auth/mfa/setup | Start MFA enrollment and return the secret and otpauth URI (requires MFA enrollment token) |
+| POST /api/auth/mfa/confirm | Confirm MFA enrollment with a valid code, enable MFA, and start the first session (requires MFA enrollment token) |
 ## Profile
 
 | Endpoint | Description |
