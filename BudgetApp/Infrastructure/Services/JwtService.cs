@@ -79,30 +79,41 @@ public class JwtService : IJwtService
     /// <returns>A signed JWT challenge token.</returns>
     public string GenerateMfaChallengeToken(ApplicationUser user)
     {
-        var key = _jwtOptions.Key;
+        return CreateScopedToken(user, _jwtOptions.ChallengeAudience, "mfa_challenge", TimeSpan.FromMinutes(5));
+    }
 
-        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key!));
+    /// <summary>
+    /// Generates a short-lived MFA enrollment token for a user who has not enabled MFA yet.
+    /// </summary>
+    /// <param name="user">The user who must enroll in MFA.</param>
+    /// <returns>A signed JWT enrollment token.</returns>
+    public string GenerateMfaEnrollmentToken(ApplicationUser user)
+    {
+        return CreateScopedToken(user, _jwtOptions.EnrollmentAudience, "mfa_enrollment", TimeSpan.FromMinutes(10));
+    }
+
+    private string CreateScopedToken(ApplicationUser user, string audience, string tokenType, TimeSpan lifetime)
+    {
+        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtOptions.Key!));
 
         var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
         var claims = new ClaimsIdentity(
         [
             new Claim(ClaimTypes.NameIdentifier, user.Id),
-            new Claim("token_type", "mfa_challenge")
+            new Claim("token_type", tokenType)
         ]);
 
         var descriptor = new SecurityTokenDescriptor
         {
             Issuer = _jwtOptions.Issuer,
-            Audience = _jwtOptions.Audience,
+            Audience = audience,
             Subject = claims,
-            Expires = DateTime.UtcNow.AddMinutes(5),
+            Expires = DateTime.UtcNow.Add(lifetime),
             SigningCredentials = credentials
         };
 
-        var handler = new JsonWebTokenHandler();
-
-        return handler.CreateToken(descriptor);
+        return new JsonWebTokenHandler().CreateToken(descriptor);
     }
 
     /// <summary>
@@ -122,10 +133,9 @@ public class JwtService : IJwtService
                 ValidIssuer = _jwtOptions.Issuer,
 
                 ValidateAudience = true,
-                ValidAudience = _jwtOptions.Audience,
+                ValidAudience = _jwtOptions.ChallengeAudience,
 
                 ValidateLifetime = true,
-
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtOptions.Key!)),
 

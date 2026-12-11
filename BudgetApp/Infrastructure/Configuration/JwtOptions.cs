@@ -29,4 +29,14 @@ public class JwtOptions
     /// Gets or sets the refresh token lifetime in days.
     /// </summary>
     public int RefreshTokenDays { get; set; }
+
+    /// <summary>
+    /// Gets the audience used for MFA challenge tokens.
+    /// </summary>
+    public string ChallengeAudience => $"{Audience}:mfa-challenge";
+
+    /// <summary>
+    /// Gets the audience used for MFA enrollment tokens.
+    /// </summary>
+    public string EnrollmentAudience => $"{Audience}:mfa-enrollment";
 }

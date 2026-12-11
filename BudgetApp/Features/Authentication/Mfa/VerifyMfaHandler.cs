@@ -1,15 +1,10 @@
-﻿using BudgetApp.Common.Exceptions;
-using BudgetApp.Data;
-using BudgetApp.Infrastructure.Configuration;
+using BudgetApp.Common.Exceptions;
 using BudgetApp.Infrastructure.Services;
 using BudgetApp.Models;
 
 using MediatR;
 
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
-
-using OtpNet;
 
 namespace BudgetApp.Features.Authentication.Mfa;
 
@@ -21,26 +16,26 @@ public class VerifyMfaHandler
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IJwtService _jwtService;
-    private readonly AppDbContext _context;
-    private readonly JwtOptions _jwtOptions;
+    private readonly IMfaService _mfaService;
+    private readonly ISessionService _sessionService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VerifyMfaHandler"/> class.
     /// </summary>
     /// <param name="userManager">The ASP.NET Identity user manager.</param>
-    /// <param name="jwtService">The JWT service used to validate and issue tokens.</param>
-    /// <param name="context">The application database context.</param>
-    /// <param name="jwtOptions">The JWT configuration options.</param>
+    /// <param name="jwtService">The JWT service used to validate challenge tokens.</param>
+    /// <param name="mfaService">The MFA service.</param>
+    /// <param name="sessionService">The session service.</param>
     public VerifyMfaHandler(
         UserManager<ApplicationUser> userManager,
         IJwtService jwtService,
-        AppDbContext context,
-        IOptions<JwtOptions> jwtOptions)
+        IMfaService mfaService,
+        ISessionService sessionService)
     {
         _userManager = userManager;
         _jwtService = jwtService;
-        _context = context;
-        _jwtOptions = jwtOptions.Value;
+        _mfaService = mfaService;
+        _sessionService = sessionService;
     }
 
     /// <summary>
@@ -65,38 +60,27 @@ public class VerifyMfaHandler
             throw new AppException("User not found.", StatusCodes.Status401Unauthorized);
         }
 
-        if (string.IsNullOrWhiteSpace(user.MfaSecret))
+        if (!user.MfaEnabled || string.IsNullOrWhiteSpace(user.MfaSecret))
         {
             throw new AppException("MFA is not configured.", StatusCodes.Status400BadRequest);
         }
 
-        var totp = new Totp(Base32Encoding.ToBytes(user.MfaSecret));
-
-        var isValid = totp.VerifyTotp(request.Code, out _);
-
-        if (!isValid)
+        if (await _userManager.IsLockedOutAsync(user))
         {
+            throw new AppException("Too many failed attempts. Try again later.", StatusCodes.Status429TooManyRequests);
+        }
+
+        if (!_mfaService.TryVerifyCode(user, request.Code))
+        {
+            await _userManager.AccessFailedAsync(user);
             throw new AppException("Invalid MFA code.", StatusCodes.Status400BadRequest);
         }
 
-        var accessToken = _jwtService.GenerateAccessToken(user);
+        await _userManager.ResetAccessFailedCountAsync(user);
+        await _userManager.UpdateAsync(user);
 
-        var refreshToken = new Models.RefreshToken
-        {
-            Token = _jwtService.GenerateRefreshToken(),
-            UserId = user.Id,
-            CreatedAt = DateTime.UtcNow,
-            ExpiresAt = DateTime.UtcNow.AddDays(
-                    _jwtOptions.RefreshTokenDays)
-        };
+        var session = await _sessionService.CreateSessionAsync(user, cancellationToken);
 
-        _context.RefreshTokens.Add(refreshToken);
-
-        await _context.SaveChangesAsync(cancellationToken);
-
-        return new VerifyMfaResponse(
-            accessToken,
-            refreshToken.Token,
-            DateTime.UtcNow.AddMinutes(_jwtOptions.AccessTokenMinutes));
+        return new VerifyMfaResponse(session.AccessToken, session.RefreshToken, session.ExpiresAt);
     }
 }

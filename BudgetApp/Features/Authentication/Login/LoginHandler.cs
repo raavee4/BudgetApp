@@ -28,11 +28,12 @@ public class LoginHandler : IRequestHandler<LoginCommand, LoginResponse>
     }
 
     /// <summary>
-    /// Validates login credentials and returns an MFA challenge token.
+    /// Validates login credentials and returns an MFA challenge token, or an enrollment token
+    /// when the user has not enabled MFA yet (MFA is mandatory for all accounts).
     /// </summary>
     /// <param name="request">The login request.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The MFA challenge token response.</returns>
+    /// <returns>The MFA challenge or enrollment token response.</returns>
     public async Task<LoginResponse> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
         var user = await _userManager.FindByEmailAsync(request.Email);
@@ -42,18 +43,24 @@ public class LoginHandler : IRequestHandler<LoginCommand, LoginResponse>
             throw new AppException("Invalid email or password.", StatusCodes.Status401Unauthorized);
         }
 
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            throw new AppException("Too many failed attempts. Try again later.", StatusCodes.Status429TooManyRequests);
+        }
+
         var isValidPassword = await _userManager.CheckPasswordAsync(user, request.Password);
 
         if (!isValidPassword)
         {
+            await _userManager.AccessFailedAsync(user);
             throw new AppException("Invalid email or password.", StatusCodes.Status401Unauthorized);
         }
 
         if (!user.MfaEnabled)
         {
-            throw new AppException("MFA must be configured before login.", StatusCodes.Status403Forbidden);
+            return new LoginResponse(null, _jwtService.GenerateMfaEnrollmentToken(user), true);
         }
 
-        return new LoginResponse(_jwtService.GenerateMfaChallengeToken(user));
+        return new LoginResponse(_jwtService.GenerateMfaChallengeToken(user), null, false);
     }
 }

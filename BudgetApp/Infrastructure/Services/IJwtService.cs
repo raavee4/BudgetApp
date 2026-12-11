@@ -28,6 +28,13 @@ public interface IJwtService
     string GenerateMfaChallengeToken(ApplicationUser user);
 
     /// <summary>
+    /// Generates a short-lived token that only authorizes MFA enrollment endpoints.
+    /// </summary>
+    /// <param name="user">The user who must enroll in MFA.</param>
+    /// <returns>A signed JWT enrollment token.</returns>
+    string GenerateMfaEnrollmentToken(ApplicationUser user);
+
+    /// <summary>
     /// Validates an MFA challenge token and returns the associated user identifier.
     /// </summary>
     /// <param name="challengeToken">The challenge token to validate.</param>

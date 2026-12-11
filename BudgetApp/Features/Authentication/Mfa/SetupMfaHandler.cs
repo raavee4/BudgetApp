@@ -6,27 +6,28 @@ using MediatR;
 
 using Microsoft.AspNetCore.Identity;
 
-using OtpNet;
-
 namespace BudgetApp.Features.Authentication.Mfa;
 
 /// <summary>
-/// Handles MFA setup for the currently authenticated user.
+/// Handles MFA setup
 /// </summary>
 public class SetupMfaHandler : IRequestHandler<SetupMfaCommand, SetupMfaResponse>
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IUserService _userService;
+    private readonly IMfaService _mfaService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SetupMfaHandler"/> class.
     /// </summary>
     /// <param name="userManager">The ASP.NET Identity user manager.</param>
     /// <param name="userService">The service providing current user context.</param>
-    public SetupMfaHandler(UserManager<ApplicationUser> userManager, IUserService userService)
+    /// <param name="mfaService">The MFA service.</param>
+    public SetupMfaHandler(UserManager<ApplicationUser> userManager, IUserService userService, IMfaService mfaService)
     {
         _userManager = userManager;
         _userService = userService;
+        _mfaService = mfaService;
     }
 
     /// <summary>
@@ -43,14 +44,14 @@ public class SetupMfaHandler : IRequestHandler<SetupMfaCommand, SetupMfaResponse
             throw new UnauthorizedAccessException();
         }
 
-        if (!string.IsNullOrWhiteSpace(user.MfaSecret))
+        if (user.MfaEnabled)
         {
             throw new AppException("MFA is already configured.", StatusCodes.Status400BadRequest);
         }
 
-        var secret = KeyGeneration.GenerateRandomKey(20);
-        var base32Secret = Base32Encoding.ToString(secret);
-        user.MfaSecret = base32Secret;
+        var secret = _mfaService.GenerateSecret();
+        user.MfaSecret = _mfaService.ProtectSecret(secret);
+        user.MfaLastUsedTimeStep = 0;
 
         var result = await _userManager.UpdateAsync(user);
 
@@ -59,6 +60,6 @@ public class SetupMfaHandler : IRequestHandler<SetupMfaCommand, SetupMfaResponse
             throw new AppException("Failed to configure MFA.", StatusCodes.Status500InternalServerError);
         }
 
-        return new SetupMfaResponse(base32Secret);
+        return new SetupMfaResponse(secret, _mfaService.BuildOtpAuthUri(user.Email!, secret));
     }
 }

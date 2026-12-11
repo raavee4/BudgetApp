@@ -58,6 +58,9 @@ namespace BudgetApp.Migrations
                     b.Property<bool>("MfaEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<long>("MfaLastUsedTimeStep")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("MfaSecret")
                         .HasColumnType("text");
 

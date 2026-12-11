@@ -23,7 +23,12 @@ public class ApplicationUser : IdentityUser
     public bool MfaEnabled { get; set; }
 
     /// <summary>
-    /// Gets or sets the secret used for multi-factor authentication.
+    /// Gets or sets the protected (encrypted) secret used for multi-factor authentication.
     /// </summary>
     public string? MfaSecret { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last accepted TOTP time step, used to prevent code replay.
+    /// </summary>
+    public long MfaLastUsedTimeStep { get; set; }
 }
